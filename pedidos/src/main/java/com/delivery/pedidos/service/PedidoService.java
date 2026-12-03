@@ -4,6 +4,8 @@ package com.delivery.pedidos.service;
 import com.delivery.pedidos.entity.Pedido;
 import com.delivery.pedidos.entity.StatusPedido;
 import com.delivery.pedidos.repository.PedidoRepository;
+import com.delivery.pedidos.state.EstadoPedido;
+import com.delivery.pedidos.state.EstadoPedidoFactory;
 
 import org.springframework.stereotype.Service;
 
@@ -38,41 +40,13 @@ public class PedidoService {
         Pedido pedido = buscarPorId(id);
 
         if (novoStatus == null) {
-            throw new IllegalArgumentException(
-                    "O novo status não pode ser nulo."
-            );
+            throw new IllegalArgumentException("O novo status não pode ser nulo.");
         }
 
-        StatusPedido statusAtual = pedido.getStatus();
+        EstadoPedido estadoAtual =
+                EstadoPedidoFactory.obterEstado(pedido.getStatus());
 
-        if (statusAtual == StatusPedido.CANCELADO ||
-                statusAtual == StatusPedido.ENTREGUE) {
-            throw new IllegalArgumentException(
-                    "Não é possível alterar um pedido finalizado."
-            );
-        }
-
-        boolean transicaoValida =
-                (statusAtual == StatusPedido.CRIADO &&
-                        (novoStatus == StatusPedido.PAGO ||
-                                novoStatus == StatusPedido.CANCELADO))
-
-                        || (statusAtual == StatusPedido.PAGO &&
-                        (novoStatus == StatusPedido.EM_PREPARO ||
-                                novoStatus == StatusPedido.CANCELADO))
-
-                        || (statusAtual == StatusPedido.EM_PREPARO &&
-                        (novoStatus == StatusPedido.EM_ENTREGA ||
-                                novoStatus == StatusPedido.CANCELADO))
-
-                        || (statusAtual == StatusPedido.EM_ENTREGA &&
-                        novoStatus == StatusPedido.ENTREGUE);
-
-        if (!transicaoValida) {
-            throw new IllegalArgumentException(
-                    "Transição de status inválida."
-            );
-        }
+        estadoAtual.validarTransicaoPara(novoStatus);
 
         pedido.setStatus(novoStatus);
 
