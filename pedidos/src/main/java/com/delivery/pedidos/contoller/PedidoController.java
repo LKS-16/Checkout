@@ -40,4 +40,15 @@ public class PedidoController {
         pedidoService.deletar(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Pedido> atualizarStatus(
+            @PathVariable UUID id,
+            @RequestBody com.delivery.pedidos.entity.StatusPedido novoStatus) {
+
+        Pedido pedidoAtualizado =
+                pedidoService.atualizarStatus(id, novoStatus);
+
+        return ResponseEntity.ok(pedidoAtualizado);
+    }
 }
