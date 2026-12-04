@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record AdicionarItemDTO(
         @NotNull(message = "O ID do produto é obrigatorio")
-        UUID idProduto,
+        Long idProduto,
 
         @NotNull(message = "A quantidade é obrigatoria")
         @Positive(message = "A quantidade deve ser maior com zero")

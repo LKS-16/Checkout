@@ -22,9 +22,12 @@ public class CarrinhoController {
 
     @PostMapping
     public ResponseEntity<Carrinho> criarCarrinho(
-            @RequestParam UUID idUsuario){
+            @RequestParam UUID idUsuario,
+            @RequestParam Long idRestaurante) {
 
-        Carrinho carrinho = carrinhoService.criarCarrinho(idUsuario);
+        Carrinho carrinho = carrinhoService.criarCarrinho(
+                idUsuario, idRestaurante);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(carrinho);
     }
 
@@ -49,7 +52,7 @@ public class CarrinhoController {
     @PutMapping("/{idUsuario}/itens/{idItem}")
     public ResponseEntity<Carrinho> atualizarQuantidade(
             @PathVariable UUID idUsuario,
-            @PathVariable UUID idItem,
+            @PathVariable Long idItem,
             @Valid @RequestBody AtualizarQuantidadeDTO dto){
 
         Carrinho carrinho = carrinhoService.atualizarQuantidade(
@@ -62,7 +65,7 @@ public class CarrinhoController {
     @DeleteMapping("/{idUsuario}/itens/{idItem}")
     public ResponseEntity<Carrinho> removerItem(
             @PathVariable UUID idUsuario,
-            @PathVariable UUID idItem){
+            @PathVariable Long idItem){
 
         Carrinho carrinho = carrinhoService.removerItem(idUsuario, idItem);
         return ResponseEntity.ok(carrinho);

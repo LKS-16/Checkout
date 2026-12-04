@@ -6,10 +6,7 @@ import com.delivery.carrinhodelivery.dto.AtualizarQuantidadeDTO;
 import com.delivery.carrinhodelivery.dto.ProdutoCatalogoDTO;
 import com.delivery.carrinhodelivery.entity.Carrinho;
 import com.delivery.carrinhodelivery.entity.ItemCarrinho;
-import com.delivery.carrinhodelivery.exception.CarrinhoJaExisteException;
-import com.delivery.carrinhodelivery.exception.CarrinhoNaoEncontradoException;
-import com.delivery.carrinhodelivery.exception.ItemNaoEncontradoException;
-import com.delivery.carrinhodelivery.exception.ProdutoNaoEncontradoException;
+import com.delivery.carrinhodelivery.exception.*;
 import com.delivery.carrinhodelivery.repository.CarrinhoRepository;
 import com.delivery.carrinhodelivery.service.CarrinhoService;
 import org.springframework.stereotype.Service;
@@ -17,9 +14,12 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class CarrinhoServiceImpl implements CarrinhoService {
+
+    private final AtomicLong proximoIdItem = new AtomicLong(1L);
 
     private final CarrinhoRepository carrinhoRepository;
     private final CatalogoClient catalogoClient;
@@ -27,12 +27,20 @@ public class CarrinhoServiceImpl implements CarrinhoService {
     public CarrinhoServiceImpl(
             CarrinhoRepository carrinhoRepository,
             CatalogoClient catalogoClient) {
+
         this.carrinhoRepository = carrinhoRepository;
         this.catalogoClient = catalogoClient;
     }
 
     @Override
     public Carrinho buscarCarrinho(UUID idUsuario) {
+
+        if (idUsuario == null) {
+            throw new IllegalArgumentException(
+                    "O ID do usuário é obrigatório!"
+            );
+        }
+
         return carrinhoRepository.buscarPorUsuario(idUsuario)
                 .orElseThrow(() -> new CarrinhoNaoEncontradoException(
                         "Carrinho não encontrado!"
@@ -40,7 +48,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
     }
 
     @Override
-    public Carrinho criarCarrinho(UUID idUsuario) {
+    public Carrinho criarCarrinho(UUID idUsuario, Long idRestaurante) {
 
         if (carrinhoRepository.existePorUsuario(idUsuario)) {
             throw new CarrinhoJaExisteException(
@@ -48,14 +56,28 @@ public class CarrinhoServiceImpl implements CarrinhoService {
             );
         }
 
-        Carrinho carrinho = new Carrinho();
+        if (idUsuario == null) {
+            throw new IllegalArgumentException(
+                    "O ID do usuário é obrigatório!"
+            );
+        }
 
-        LocalDateTime agora = LocalDateTime.now();
+        if (idRestaurante == null || idRestaurante <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do restaurante é obrigatório e deve ser positivo!"
+            );
+        }
+
+        Carrinho carrinho = new Carrinho();
 
         carrinho.setIdCarrinho(UUID.randomUUID());
         carrinho.setIdUsuario(idUsuario);
+        carrinho.setIdRestaurante(idRestaurante);
+
+        LocalDateTime agora = LocalDateTime.now();
         carrinho.setDataCriacao(agora);
         carrinho.setDataAtualizacao(agora);
+
         carrinho.setItens(new ArrayList<>());
 
         return carrinhoRepository.salvar(carrinho);
@@ -63,6 +85,24 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
     @Override
     public Carrinho adicionarItem(UUID idUsuario, AdicionarItemDTO dto) {
+
+        if (dto == null) {
+            throw new IllegalArgumentException(
+                    "Os dados do item são obrigatórios!"
+            );
+        }
+
+        if (dto.idProduto() == null || dto.idProduto() <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do produto deve ser positivo!"
+            );
+        }
+
+        if (dto.quantidade() == null || dto.quantidade() <= 0) {
+            throw new IllegalArgumentException(
+                    "A quantidade deve ser maior que zero!"
+            );
+        }
 
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
@@ -74,9 +114,39 @@ public class CarrinhoServiceImpl implements CarrinhoService {
             );
         }
 
-        if (produto.precoCentavos() == null || produto.precoCentavos() <= 0) {
+        if (!Boolean.TRUE.equals(produto.disponivel())) {
             throw new IllegalArgumentException(
-                    "Preço inválido!"
+                    "O produto não está disponível!"
+            );
+        }
+
+        if (produto.restauranteId() == null ||
+                !produto.restauranteId().equals(carrinho.getIdRestaurante())) {
+
+            throw new IllegalArgumentException(
+                    "O produto pertence a outro restaurante!"
+            );
+        }
+
+        if (produto.idProduto() == null ||
+                !produto.idProduto().equals(dto.idProduto())) {
+
+            throw new CatalogoIndisponivelException(
+                    "Resposta do Catalogo inválida!"
+            );
+        }
+
+        if (produto.nome() == null || produto.nome().isBlank()) {
+            throw new CatalogoIndisponivelException(
+                    "O Catálogo retornou um nome de produto inválido!"
+            );
+        }
+
+        if (produto.precoCentavos() == null ||
+                produto.precoCentavos() <= 0) {
+
+            throw new CatalogoIndisponivelException(
+                    "O Catálogo retornou um preço inválido!"
             );
         }
 
@@ -95,7 +165,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
             ItemCarrinho novoItem = new ItemCarrinho();
 
-            novoItem.setIdItem(UUID.randomUUID());
+            novoItem.setIdItem(proximoIdItem.getAndIncrement());
             novoItem.setIdProduto(produto.idProduto());
             novoItem.setNomeProduto(produto.nome());
             novoItem.setPrecoUnitarioCentavos(produto.precoCentavos());
@@ -112,8 +182,26 @@ public class CarrinhoServiceImpl implements CarrinhoService {
     @Override
     public Carrinho atualizarQuantidade(
             UUID idUsuario,
-            UUID idItem,
+            Long idItem,
             AtualizarQuantidadeDTO dto) {
+
+        if (dto == null) {
+            throw new IllegalArgumentException(
+                    "Os dados da quantidade são obrigatórios!"
+            );
+        }
+
+        if (dto.quantidade() == null || dto.quantidade() <= 0) {
+            throw new IllegalArgumentException(
+                    "A quantidade deve ser maior que zero!"
+            );
+        }
+
+        if (idItem == null || idItem <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do item deve ser positivo!"
+            );
+        }
 
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
@@ -124,6 +212,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
                         "Item não encontrado no carrinho!"
                 ));
 
+
         item.setQuantidade(dto.quantidade());
 
         carrinho.setDataAtualizacao(LocalDateTime.now());
@@ -132,7 +221,13 @@ public class CarrinhoServiceImpl implements CarrinhoService {
     }
 
     @Override
-    public Carrinho removerItem(UUID idUsuario, UUID idItem) {
+    public Carrinho removerItem(UUID idUsuario, Long idItem) {
+
+        if (idItem == null || idItem <= 0) {
+            throw new IllegalArgumentException(
+                    "O ID do item deve ser positivo!"
+            );
+        }
 
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
@@ -149,7 +244,6 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         return carrinhoRepository.salvar(carrinho);
     }
-
 
     @Override
     public Carrinho esvaziarCarrinho(UUID idUsuario) {

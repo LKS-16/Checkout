@@ -1,7 +1,6 @@
 package com.delivery.carrinhodelivery.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,17 +16,18 @@ import java.util.UUID;
 public class Carrinho {
 
     private UUID idCarrinho;
-
     private UUID idUsuario;
+    private Long idRestaurante;
 
     private LocalDateTime dataCriacao;
-
     private LocalDateTime dataAtualizacao;
 
     private List<ItemCarrinho> itens = new ArrayList<>();
 
+    @JsonProperty("subtotal")
     public Long calcularSubtotal(){
         return itens.stream()
-                .mapToLong(ItemCarrinho::calcularSubTotal).sum();
+                .mapToLong(ItemCarrinho::calcularSubTotal)
+                .sum();
     }
 }

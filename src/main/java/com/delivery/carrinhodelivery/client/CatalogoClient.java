@@ -6,6 +6,6 @@ import java.util.UUID;
 
 public interface CatalogoClient {
 
-    ProdutoCatalogoDTO buscarProduto(UUID idProduto);
+    ProdutoCatalogoDTO buscarProduto(Long idProduto);
 
 }

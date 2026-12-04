@@ -1,3 +1,6 @@
 spring:
   application:
     name: carrinhoDelivery
+
+auth:
+  url: http://localhost:8001

@@ -5,17 +5,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
-import java.util.UUID;
-
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class ItemCarrinho {
-    private UUID idItem;
-
-    private UUID idProduto;
+    private Long idItem;
+    private Long idProduto;
 
     private String nomeProduto;
 

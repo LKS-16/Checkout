@@ -1,9 +1,20 @@
 package com.delivery.carrinhodelivery.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.UUID;
 
 public record ProdutoCatalogoDTO(
-        UUID idProduto,
+
+        @JsonProperty("id")
+        Long idProduto,
+
         String nome,
-        Long precoCentavos
+
+        @JsonProperty("preco")
+        Long precoCentavos,
+
+        Boolean disponivel,
+
+        Long restauranteId
 ) {}
