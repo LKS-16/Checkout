@@ -9,17 +9,15 @@ import com.delivery.carrinhodelivery.entity.ItemCarrinho;
 import com.delivery.carrinhodelivery.exception.*;
 import com.delivery.carrinhodelivery.repository.CarrinhoRepository;
 import com.delivery.carrinhodelivery.service.CarrinhoService;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
+@Transactional
 public class CarrinhoServiceImpl implements CarrinhoService {
-
-    private final AtomicLong proximoIdItem = new AtomicLong(1L);
 
     private final CarrinhoRepository carrinhoRepository;
     private final CatalogoClient catalogoClient;
@@ -41,7 +39,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
             );
         }
 
-        return carrinhoRepository.buscarPorUsuario(idUsuario)
+        return carrinhoRepository.findByIdUsuario(idUsuario)
                 .orElseThrow(() -> new CarrinhoNaoEncontradoException(
                         "Carrinho não encontrado!"
                 ));
@@ -50,15 +48,15 @@ public class CarrinhoServiceImpl implements CarrinhoService {
     @Override
     public Carrinho criarCarrinho(UUID idUsuario, Long idRestaurante) {
 
-        if (carrinhoRepository.existePorUsuario(idUsuario)) {
-            throw new CarrinhoJaExisteException(
-                    "Usuário já possui um carrinho!"
-            );
-        }
-
         if (idUsuario == null) {
             throw new IllegalArgumentException(
                     "O ID do usuário é obrigatório!"
+            );
+        }
+
+        if (carrinhoRepository.existsByIdUsuario(idUsuario)) {
+            throw new CarrinhoJaExisteException(
+                    "Usuário já possui um carrinho!"
             );
         }
 
@@ -70,7 +68,6 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         Carrinho carrinho = new Carrinho();
 
-        carrinho.setIdCarrinho(UUID.randomUUID());
         carrinho.setIdUsuario(idUsuario);
         carrinho.setIdRestaurante(idRestaurante);
 
@@ -78,9 +75,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
         carrinho.setDataCriacao(agora);
         carrinho.setDataAtualizacao(agora);
 
-        carrinho.setItens(new ArrayList<>());
-
-        return carrinhoRepository.salvar(carrinho);
+        return carrinhoRepository.save(carrinho);
     }
 
     @Override
@@ -106,7 +101,8 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
-        ProdutoCatalogoDTO produto = catalogoClient.buscarProduto(dto.idProduto());
+        ProdutoCatalogoDTO produto =
+                catalogoClient.buscarProduto(dto.idProduto());
 
         if (produto == null) {
             throw new ProdutoNaoEncontradoException(
@@ -165,18 +161,19 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
             ItemCarrinho novoItem = new ItemCarrinho();
 
-            novoItem.setIdItem(proximoIdItem.getAndIncrement());
             novoItem.setIdProduto(produto.idProduto());
             novoItem.setNomeProduto(produto.nome());
             novoItem.setPrecoUnitarioCentavos(produto.precoCentavos());
             novoItem.setQuantidade(dto.quantidade());
+
+            novoItem.setCarrinho(carrinho);
 
             carrinho.getItens().add(novoItem);
         }
 
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
-        return carrinhoRepository.salvar(carrinho);
+        return carrinhoRepository.save(carrinho);
     }
 
     @Override
@@ -217,7 +214,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
-        return carrinhoRepository.salvar(carrinho);
+        return carrinhoRepository.save(carrinho);
     }
 
     @Override
@@ -242,7 +239,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
-        return carrinhoRepository.salvar(carrinho);
+        return carrinhoRepository.save(carrinho);
     }
 
     @Override
@@ -253,6 +250,6 @@ public class CarrinhoServiceImpl implements CarrinhoService {
         carrinho.getItens().clear();
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
-        return carrinhoRepository.salvar(carrinho);
+        return carrinhoRepository.save(carrinho);
     }
 }

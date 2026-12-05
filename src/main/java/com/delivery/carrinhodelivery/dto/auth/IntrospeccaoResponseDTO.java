@@ -1,8 +1,19 @@
 package com.delivery.carrinhodelivery.dto.auth;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.w3c.dom.stylesheets.LinkStyle;
+
+import java.util.List;
+
 public record IntrospeccaoResponseDTO(
-        boolean active, //informa se o token é válido e a sessão está ativa
-        String sub, // identifica o usuário
-        String jti, // identifica o token
-        String role  // informa o perfil do usuário
+        boolean ativo,
+
+        @JsonProperty("conta_id")
+        String contaId,
+
+        String role,
+
+        String jti,
+
+        List<String> permissoes
 ) {}

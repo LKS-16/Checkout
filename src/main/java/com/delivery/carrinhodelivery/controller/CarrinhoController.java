@@ -3,13 +3,13 @@ package com.delivery.carrinhodelivery.controller;
 import com.delivery.carrinhodelivery.dto.AdicionarItemDTO;
 import com.delivery.carrinhodelivery.dto.AtualizarQuantidadeDTO;
 import com.delivery.carrinhodelivery.entity.Carrinho;
+import com.delivery.carrinhodelivery.security.UsuarioAutenticado;
 import com.delivery.carrinhodelivery.service.CarrinhoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/carrinhos")
@@ -22,60 +22,68 @@ public class CarrinhoController {
 
     @PostMapping
     public ResponseEntity<Carrinho> criarCarrinho(
-            @RequestParam UUID idUsuario,
             @RequestParam Long idRestaurante) {
 
         Carrinho carrinho = carrinhoService.criarCarrinho(
-                idUsuario, idRestaurante);
+                UsuarioAutenticado.obterIdUsuario(),
+                idRestaurante);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(carrinho);
     }
 
-    @GetMapping("/{idUsuario}")
-    public ResponseEntity<Carrinho> buscarCarrinho(
-            @PathVariable UUID idUsuario){
+    @GetMapping
+    public ResponseEntity<Carrinho> buscarCarrinho(){
 
-        Carrinho carrinho = carrinhoService.buscarCarrinho(idUsuario);
+        Carrinho carrinho = carrinhoService.buscarCarrinho(
+                UsuarioAutenticado.obterIdUsuario()
+        );
         return ResponseEntity.ok(carrinho);
 
     }
 
-    @PostMapping("/{idUsuario}/itens")
+    @PostMapping("/itens")
     public ResponseEntity<Carrinho> adicionarItem(
-            @PathVariable UUID idUsuario,
             @Valid @RequestBody AdicionarItemDTO dto){
 
-        Carrinho carrinho = carrinhoService.adicionarItem(idUsuario, dto);
+        Carrinho carrinho = carrinhoService.adicionarItem(
+                UsuarioAutenticado.obterIdUsuario(),
+                dto
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(carrinho);
     }
 
-    @PutMapping("/{idUsuario}/itens/{idItem}")
+    @PutMapping("/itens/{idItem}")
     public ResponseEntity<Carrinho> atualizarQuantidade(
-            @PathVariable UUID idUsuario,
             @PathVariable Long idItem,
             @Valid @RequestBody AtualizarQuantidadeDTO dto){
 
         Carrinho carrinho = carrinhoService.atualizarQuantidade(
-                idUsuario, idItem, dto);
+                UsuarioAutenticado.obterIdUsuario(),
+                idItem,
+                dto
+        );
 
         return ResponseEntity.ok(carrinho);
 
     }
 
-    @DeleteMapping("/{idUsuario}/itens/{idItem}")
+    @DeleteMapping("/itens/{idItem}")
     public ResponseEntity<Carrinho> removerItem(
-            @PathVariable UUID idUsuario,
             @PathVariable Long idItem){
 
-        Carrinho carrinho = carrinhoService.removerItem(idUsuario, idItem);
+        Carrinho carrinho = carrinhoService.removerItem(
+                UsuarioAutenticado.obterIdUsuario(),
+                idItem
+        );
         return ResponseEntity.ok(carrinho);
     }
 
-    @DeleteMapping("/{idUsuario}/itens")
-    public ResponseEntity<Carrinho> esvaziarCarrinho(
-            @PathVariable UUID idUsuario){
+    @DeleteMapping("/itens")
+    public ResponseEntity<Carrinho> esvaziarCarrinho(){
 
-        Carrinho carrinho = carrinhoService.esvaziarCarrinho(idUsuario);
+        Carrinho carrinho = carrinhoService.esvaziarCarrinho(
+                UsuarioAutenticado.obterIdUsuario()
+        );
         return ResponseEntity.ok(carrinho);
     }
 }

@@ -1,32 +1,18 @@
 package com.delivery.carrinhodelivery.repository;
 
 import com.delivery.carrinhodelivery.entity.Carrinho;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class CarrinhoRepository {
+public interface CarrinhoRepository extends JpaRepository<Carrinho, UUID> {
 
-    private final Map<UUID, Carrinho> carrinhos = new HashMap<>();
+    Optional<Carrinho> findByIdUsuario(UUID idUsuario);
 
-    public Carrinho salvar(Carrinho carrinho){
-        carrinhos.put(carrinho.getIdUsuario(), carrinho);
-        return carrinho;
-    }
+    boolean existsByIdUsuario(UUID idUsuario);
 
-    public Optional<Carrinho> buscarPorUsuario(UUID idUsuario){
-        return Optional.ofNullable(carrinhos.get(idUsuario));
-    }
-
-    public boolean existePorUsuario(UUID idUsuario){
-        return carrinhos.containsKey(idUsuario);
-    }
-
-    public void removerPorUsuario(UUID idUsuario){
-        carrinhos.remove(idUsuario);
-    }
+    void deleteByIdUsuario(UUID idUsuario);
 }

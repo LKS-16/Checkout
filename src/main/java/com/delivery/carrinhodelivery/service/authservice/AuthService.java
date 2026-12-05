@@ -1,5 +1,5 @@
 
-package com.delivery.carrinhodelivery.service;
+package com.delivery.carrinhodelivery.service.authservice;
 
 import com.delivery.carrinhodelivery.client.AuthClient;
 import com.delivery.carrinhodelivery.dto.auth.IntrospeccaoResponseDTO;
@@ -18,17 +18,16 @@ public class AuthService {
 
     public IntrospeccaoResponseDTO validarToken(String token) {
 
-        IntrospeccaoResponseDTO resposta =
-                authClient.introspeccionar(token);
+        IntrospeccaoResponseDTO resposta = authClient.validarToken(token);
 
         if (resposta == null) {
             throw new AutenticacaoIndisponivelException(
-                    "A API de Autenticação retornou uma resposta vazia.",
-                    new IllegalStateException("Resposta de introspecção vazia.")
+                    "A API de Identidade retornou uma resposta vazia.",
+                    new IllegalStateException("Resposta de validação vazia.")
             );
         }
 
-        if (!resposta.active()) {
+        if (!resposta.ativo()) {
             throw new TokenInvalidoException(
                     "Token inválido, expirado ou sessão revogada."
             );
