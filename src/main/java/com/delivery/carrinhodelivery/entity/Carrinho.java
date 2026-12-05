@@ -43,6 +43,12 @@ public class Carrinho {
     @Column(name = "data_atualizacao", nullable = false)
     private LocalDateTime dataAtualizacao;
 
+        @Column(name = "codigo_cupom")
+    private String codigoCupom;
+
+    @Column(name = "desconto_centavos", columnDefinition = "bigint default 0")
+    private Long descontoCentavos = 0L;
+
     @OneToMany(
             mappedBy = "carrinho",
             cascade = CascadeType.ALL,
@@ -50,11 +56,18 @@ public class Carrinho {
     )
     private List<ItemCarrinho> itens = new ArrayList<>();
 
-    @JsonProperty("subtotal")
+        @JsonProperty("subtotal")
     @Transient
     public Long calcularSubtotal(){
         return itens.stream()
                 .mapToLong(ItemCarrinho::calcularSubTotal)
                 .sum();
+    }
+
+    @JsonProperty("total")
+    @Transient
+    public Long calcularTotal(){
+        long desconto = descontoCentavos == null ? 0L : descontoCentavos;
+        return Math.max(0L, calcularSubtotal() - desconto);
     }
 }

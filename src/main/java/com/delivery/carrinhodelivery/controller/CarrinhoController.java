@@ -5,10 +5,12 @@ import com.delivery.carrinhodelivery.dto.AtualizarQuantidadeDTO;
 import com.delivery.carrinhodelivery.entity.Carrinho;
 import com.delivery.carrinhodelivery.security.UsuarioAutenticado;
 import com.delivery.carrinhodelivery.service.CarrinhoService;
+import com.delivery.carrinhodelivery.dto.AplicarCupomDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 
 
 @RestController
@@ -85,5 +87,19 @@ public class CarrinhoController {
                 UsuarioAutenticado.obterIdUsuario()
         );
         return ResponseEntity.ok(carrinho);
+    }
+        @PutMapping("/cupom")
+    public ResponseEntity<Carrinho> aplicarCupom(
+            @Valid @RequestBody AplicarCupomDTO dto){
+
+        return ResponseEntity.ok(carrinhoService.aplicarCupom(
+                UsuarioAutenticado.obterIdUsuario(), dto.codigo()));
+    }
+
+    @DeleteMapping("/cupom")
+    public ResponseEntity<Carrinho> removerCupom(){
+
+        return ResponseEntity.ok(carrinhoService.removerCupom(
+                UsuarioAutenticado.obterIdUsuario()));
     }
 }

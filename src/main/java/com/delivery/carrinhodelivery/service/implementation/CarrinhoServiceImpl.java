@@ -1,5 +1,7 @@
 package com.delivery.carrinhodelivery.service.implementation;
 
+import com.delivery.carrinhodelivery.client.PromocoesClient;
+import com.delivery.carrinhodelivery.dto.ValidacaoCupomDTO;
 import com.delivery.carrinhodelivery.client.CatalogoClient;
 import com.delivery.carrinhodelivery.dto.AdicionarItemDTO;
 import com.delivery.carrinhodelivery.dto.AtualizarQuantidadeDTO;
@@ -11,6 +13,8 @@ import com.delivery.carrinhodelivery.repository.CarrinhoRepository;
 import com.delivery.carrinhodelivery.service.CarrinhoService;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -19,15 +23,20 @@ import java.util.UUID;
 @Transactional
 public class CarrinhoServiceImpl implements CarrinhoService {
 
+        private static final Logger log = LoggerFactory.getLogger(CarrinhoServiceImpl.class);
+
     private final CarrinhoRepository carrinhoRepository;
     private final CatalogoClient catalogoClient;
+    private final PromocoesClient promocoesClient;
 
     public CarrinhoServiceImpl(
             CarrinhoRepository carrinhoRepository,
-            CatalogoClient catalogoClient) {
+            CatalogoClient catalogoClient,
+            PromocoesClient promocoesClient) {
 
         this.carrinhoRepository = carrinhoRepository;
         this.catalogoClient = catalogoClient;
+        this.promocoesClient = promocoesClient;
     }
 
     @Override
@@ -170,7 +179,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
             carrinho.getItens().add(novoItem);
         }
-
+        recalcularCupom(carrinho);
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
         return carrinhoRepository.save(carrinho);
@@ -211,7 +220,7 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
 
         item.setQuantidade(dto.quantidade());
-
+        recalcularCupom(carrinho);
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
         return carrinhoRepository.save(carrinho);
@@ -236,7 +245,8 @@ public class CarrinhoServiceImpl implements CarrinhoService {
                 ));
 
         carrinho.getItens().remove(item);
-
+        
+        recalcularCupom(carrinho);
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
         return carrinhoRepository.save(carrinho);
@@ -248,8 +258,82 @@ public class CarrinhoServiceImpl implements CarrinhoService {
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
         carrinho.getItens().clear();
+        recalcularCupom(carrinho);
         carrinho.setDataAtualizacao(LocalDateTime.now());
 
         return carrinhoRepository.save(carrinho);
+    }
+    
+        @Override
+    public Carrinho aplicarCupom(UUID idUsuario, String codigo) {
+
+        if (codigo == null || codigo.isBlank()) {
+            throw new IllegalArgumentException("O código do cupom é obrigatório!");
+        }
+
+        Carrinho carrinho = buscarCarrinho(idUsuario);
+
+        if (carrinho.getItens().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Adicione itens ao carrinho antes de aplicar um cupom!");
+        }
+
+        ValidacaoCupomDTO validacao = promocoesClient.validarCupom(
+                codigo.trim(), carrinho.calcularSubtotal());
+
+        if (validacao == null) {
+            throw new PromocoesIndisponivelException(
+                    "Resposta inválida do serviço de Promoções!");
+        }
+
+        if (!validacao.valido()) {
+            throw new IllegalArgumentException(
+                    validacao.mensagem() != null ? validacao.mensagem() : "Cupom inválido!");
+        }
+
+        carrinho.setCodigoCupom(codigo.trim().toUpperCase());
+        carrinho.setDescontoCentavos(validacao.descontoCentavos());
+        carrinho.setDataAtualizacao(LocalDateTime.now());
+
+        return carrinhoRepository.save(carrinho);
+    }
+
+    @Override
+    public Carrinho removerCupom(UUID idUsuario) {
+        Carrinho carrinho = buscarCarrinho(idUsuario);
+        limparCupom(carrinho);
+        carrinho.setDataAtualizacao(LocalDateTime.now());
+        return carrinhoRepository.save(carrinho);
+    }
+
+    private void recalcularCupom(Carrinho carrinho) {
+
+        if (carrinho.getCodigoCupom() == null) {
+            return;
+        }
+
+        if (carrinho.getItens().isEmpty()) {
+            limparCupom(carrinho);
+            return;
+        }
+
+        try {
+            ValidacaoCupomDTO validacao = promocoesClient.validarCupom(
+                    carrinho.getCodigoCupom(), carrinho.calcularSubtotal());
+
+            if (validacao != null && validacao.valido()) {
+                carrinho.setDescontoCentavos(validacao.descontoCentavos());
+            } else {
+                limparCupom(carrinho);
+            }
+        } catch (PromocoesIndisponivelException ex) {
+            log.warn("Promoções indisponível; mantendo cupom {} sem recalcular.",
+                    carrinho.getCodigoCupom());
+        }
+    }
+
+    private void limparCupom(Carrinho carrinho) {
+        carrinho.setCodigoCupom(null);
+        carrinho.setDescontoCentavos(0L);
     }
 }

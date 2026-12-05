@@ -14,5 +14,7 @@ public interface CarrinhoService {
     Carrinho atualizarQuantidade(UUID idUsuario, Long idItem, AtualizarQuantidadeDTO dto);
     Carrinho removerItem(UUID idUsuario, Long idItem);
     Carrinho esvaziarCarrinho(UUID idUsuario);
+    Carrinho aplicarCupom(UUID idUsuario, String codigo);
+    Carrinho removerCupom(UUID idUsuario);
 
 }

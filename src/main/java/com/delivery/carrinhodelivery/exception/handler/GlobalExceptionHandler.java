@@ -47,7 +47,13 @@ public class GlobalExceptionHandler {
         ErroResponseDTO erro = new ErroResponseDTO(true, ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(erro);
     }
+    @ExceptionHandler(PromocoesIndisponivelException.class)
+    public ResponseEntity<ErroResponseDTO> tratarPromocoesIndisponivel(
+            PromocoesIndisponivelException ex){
 
+        ErroResponseDTO erro = new ErroResponseDTO(true, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(erro);
+    }
     @ExceptionHandler(CatalogoIndisponivelException.class)
     public ResponseEntity<ErroResponseDTO> tratarCatalogoIndisponivel(
             CatalogoIndisponivelException ex){
