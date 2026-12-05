@@ -1,6 +1,8 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery.controller;
 
-import br.edu.delivery.promocoes.Dtos.*;
+import com.delivery.promocoesdelivery.service.CupomService;
+
+import com.delivery.promocoesdelivery.dto.Dtos.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;

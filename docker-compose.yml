@@ -1,7 +1,5 @@
 # Sobe os 3 serviços da Equipe 3 + 1 banco PostgreSQL por serviço:  docker compose up --build
 # URLs de outras equipes: sobrescreva via .env (ex.: CATALOGO_URL=http://192.168.0.10:8005)
-x-host: &host
-  extra_hosts: ["host.docker.internal:host-gateway"]
 
 services:
   db-promocoes:
@@ -10,12 +8,9 @@ services:
     healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres -d promocoes_db"], interval: 5s, retries: 10}
 
   promocoes:
-    <<: *host
-    build: {context: ., dockerfile: promocoes/Dockerfile}
-    ports: ["8009:8009"]
+    build: ./promocoes
+    ports: ["8007:8007"]
     depends_on: {db-promocoes: {condition: service_healthy}}
     environment:
       DB_URL: jdbc:postgresql://db-promocoes:5432/promocoes_db
-      AUTH_HABILITADO: ${AUTH_HABILITADO:-false}
-      AUTH_URL: ${AUTH_URL:-http://host.docker.internal:8001/auth/validar}
 

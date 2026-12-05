@@ -1,4 +1,5 @@
-package br.edu.delivery.comum;
+package com.delivery.promocoesdelivery.exception;
+
 
 import org.springframework.http.HttpStatus;
 

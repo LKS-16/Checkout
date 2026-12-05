@@ -1,4 +1,7 @@
-package br.edu.delivery.comum;
+package com.delivery.promocoesdelivery.exception.handler;
+
+import com.delivery.promocoesdelivery.dto.ErroResponse;
+import com.delivery.promocoesdelivery.exception.NegocioException;
 
 import java.util.stream.Collectors;
 import org.slf4j.Logger;

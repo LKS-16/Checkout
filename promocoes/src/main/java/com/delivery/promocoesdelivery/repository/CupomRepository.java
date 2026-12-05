@@ -1,4 +1,6 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery.repository;
+
+import com.delivery.promocoesdelivery.entity.Cupom;
 
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

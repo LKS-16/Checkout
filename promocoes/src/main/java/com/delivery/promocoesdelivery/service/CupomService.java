@@ -1,8 +1,12 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery.service;
 
-import br.edu.delivery.comum.NegocioException;
-import br.edu.delivery.promocoes.Dtos.CupomRequest;
-import br.edu.delivery.promocoes.Dtos.ValidacaoResponse;
+import com.delivery.promocoesdelivery.entity.Cupom;
+import com.delivery.promocoesdelivery.entity.TipoDesconto;
+import com.delivery.promocoesdelivery.repository.CupomRepository;
+import com.delivery.promocoesdelivery.exception.NegocioException;
+
+import com.delivery.promocoesdelivery.dto.Dtos.CupomRequest;
+import com.delivery.promocoesdelivery.dto.Dtos.ValidacaoResponse;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

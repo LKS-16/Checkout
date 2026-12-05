@@ -1,4 +1,5 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery.entity;
+
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

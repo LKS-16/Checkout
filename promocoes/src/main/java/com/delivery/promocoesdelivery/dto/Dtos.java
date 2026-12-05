@@ -1,4 +1,7 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery.dto;
+
+import com.delivery.promocoesdelivery.entity.Cupom;
+import com.delivery.promocoesdelivery.entity.TipoDesconto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,4 +1,5 @@
-package br.edu.delivery.promocoes;
+package com.delivery.promocoesdelivery;
+
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
