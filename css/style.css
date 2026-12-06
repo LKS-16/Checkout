@@ -1,0 +1,364 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap');
+
+:root {
+    --laranja: #f47735;
+    --laranja-escuro: #dc5c20;
+    --creme: #fff8f1;
+    --texto: #292521;
+    --suave: #77716b;
+    --branco: #ffffff;
+    --borda: #eee7df;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    color: var(--texto);
+    background: white;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* CABEÇALHO */
+
+.topo {
+    min-height: 78px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.logo span,
+.rodape span {
+    color: var(--laranja);
+}
+
+.navegacao {
+    display: flex;
+    gap: 30px;
+}
+
+.navegacao a {
+    color: var(--suave);
+    transition: 0.2s;
+}
+
+.navegacao a:hover {
+    color: var(--laranja);
+}
+
+.botao-carrinho {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 17px;
+    border: 1px solid var(--borda);
+    border-radius: 30px;
+    font-weight: 700;
+}
+
+#contador-carrinho {
+    background: var(--laranja);
+    color: white;
+    padding: 4px 9px;
+    border-radius: 50%;
+}
+
+/* BANNER PRINCIPAL */
+
+.hero {
+    min-height: 430px;
+    padding: 65px 9%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 40px;
+    background: var(--creme);
+}
+
+.etiqueta {
+    color: var(--laranja-escuro);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.hero h1 {
+    max-width: 570px;
+    margin: 18px 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    line-height: 1.1;
+}
+
+.hero h1 span {
+    color: var(--laranja);
+}
+
+.hero p {
+    max-width: 430px;
+    color: var(--suave);
+    line-height: 1.7;
+}
+
+.botao-principal {
+    display: inline-block;
+    margin-top: 25px;
+    padding: 15px 22px;
+    background: var(--laranja);
+    color: white;
+    border-radius: 10px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.botao-principal:hover {
+    background: var(--laranja-escuro);
+    transform: translateY(-2px);
+}
+
+.hero-imagem {
+    min-height: 300px;
+    border-radius: 25px;
+    background-image: url('https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85');
+    background-size: cover;
+    background-position: center;
+}
+
+/* CARDÁPIO */
+
+.secao-cardapio {
+    padding: 75px 7%;
+}
+
+.titulo-secao h2,
+.sobre h2 {
+    margin: 12px 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.5rem;
+}
+
+.titulo-secao p,
+.sobre p {
+    color: var(--suave);
+    line-height: 1.7;
+}
+
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 30px 0;
+}
+
+.filtro {
+    padding: 11px 17px;
+    border: 1px solid var(--borda);
+    background: white;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filtro:hover,
+.filtro.ativo {
+    background: var(--laranja);
+    border-color: var(--laranja);
+    color: white;
+}
+
+/* PRODUTOS */
+
+.grade-produtos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.produto {
+    overflow: hidden;
+    border: 1px solid var(--borda);
+    border-radius: 17px;
+    transition: 0.2s;
+}
+
+.produto:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+.produto-imagem {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+    background: var(--creme);
+}
+
+.produto-info {
+    padding: 17px;
+}
+
+.produto-categoria {
+    color: var(--laranja-escuro);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.produto h3 {
+    margin: 9px 0;
+    font-size: 1.05rem;
+}
+
+.produto-descricao {
+    min-height: 42px;
+    color: var(--suave);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.produto-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 17px;
+}
+
+.preco {
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.botao-adicionar {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 10px;
+    background: var(--laranja);
+    color: white;
+    font-size: 1.4rem;
+    cursor: pointer;
+}
+
+.botao-adicionar:hover {
+    background: var(--laranja-escuro);
+}
+
+.vazio {
+    grid-column: 1 / -1;
+    padding: 30px;
+    text-align: center;
+    color: var(--suave);
+}
+
+/* SOBRE */
+
+.sobre {
+    padding: 60px 20px;
+    background: var(--creme);
+    text-align: center;
+}
+
+.sobre p {
+    max-width: 570px;
+    margin: auto;
+}
+
+/* RODAPÉ */
+
+.rodape {
+    padding: 30px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    color: var(--suave);
+    font-size: 0.85rem;
+}
+
+/* AVISO */
+
+.aviso {
+    position: fixed;
+    bottom: 25px;
+    left: 50%;
+    padding: 14px 20px;
+    background: var(--texto);
+    color: white;
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 15px);
+    transition: 0.25s;
+}
+
+.aviso.visivel {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1000px) {
+    .grade-produtos {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 650px) {
+    .topo {
+        padding: 15px 5%;
+        flex-wrap: wrap;
+    }
+
+    .navegacao {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .hero {
+        grid-template-columns: 1fr;
+        padding: 45px 6%;
+    }
+
+    .hero-imagem {
+        min-height: 230px;
+    }
+
+    .secao-cardapio {
+        padding: 50px 5%;
+    }
+
+    .grade-produtos {
+        grid-template-columns: 1fr;
+    }
+
+    .rodape {
+        flex-direction: column;
+        text-align: center;
+    }
+}
