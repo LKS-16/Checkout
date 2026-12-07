@@ -43,10 +43,10 @@ public class Carrinho {
     @Column(name = "data_atualizacao", nullable = false)
     private LocalDateTime dataAtualizacao;
 
-        @Column(name = "codigo_cupom")
+    @Column(name = "codigo_cupom")
     private String codigoCupom;
 
-    @Column(name = "desconto_centavos", columnDefinition = "bigint default 0")
+    @Column(name = "desconto_centavos", nullable = false)
     private Long descontoCentavos = 0L;
 
     @OneToMany(

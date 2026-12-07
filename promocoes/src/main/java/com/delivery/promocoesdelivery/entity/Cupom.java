@@ -35,7 +35,9 @@ public class Cupom {
     private boolean ativo = true;
 
     public long calcularDesconto(long subtotalCentavos) {
-        long d = tipo == TipoDesconto.PERCENTUAL ? subtotalCentavos * valor / 100 : valor;
+        long d = tipo == TipoDesconto.PERCENTUAL
+                ? subtotalCentavos * valor / 100
+                : valor;
         return Math.min(d, subtotalCentavos);
     }
 

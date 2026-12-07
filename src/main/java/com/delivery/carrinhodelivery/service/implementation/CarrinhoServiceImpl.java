@@ -263,8 +263,9 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         return carrinhoRepository.save(carrinho);
     }
-    
-        @Override
+
+    //PROMOÇÕES
+    @Override
     public Carrinho aplicarCupom(UUID idUsuario, String codigo) {
 
         if (codigo == null || codigo.isBlank()) {
@@ -278,8 +279,10 @@ public class CarrinhoServiceImpl implements CarrinhoService {
                     "Adicione itens ao carrinho antes de aplicar um cupom!");
         }
 
+        Long subtotal = carrinho.calcularSubtotal();
+
         ValidacaoCupomDTO validacao = promocoesClient.validarCupom(
-                codigo.trim(), carrinho.calcularSubtotal());
+                codigo.trim(), subtotal);
 
         if (validacao == null) {
             throw new PromocoesIndisponivelException(
@@ -288,7 +291,15 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         if (!validacao.valido()) {
             throw new IllegalArgumentException(
-                    validacao.mensagem() != null ? validacao.mensagem() : "Cupom inválido!");
+                    validacao.mensagem() != null
+                            ? validacao.mensagem()
+                            : "Cupom inválido!");
+        }
+
+        if (validacao.descontoCentavos() <= 0 ||
+                validacao.descontoCentavos() > subtotal) {
+            throw new PromocoesIndisponivelException(
+                    "O serviço de Promoções retornou um desconto inválido!");
         }
 
         carrinho.setCodigoCupom(codigo.trim().toUpperCase());
@@ -318,17 +329,32 @@ public class CarrinhoServiceImpl implements CarrinhoService {
         }
 
         try {
-            ValidacaoCupomDTO validacao = promocoesClient.validarCupom(
-                    carrinho.getCodigoCupom(), carrinho.calcularSubtotal());
+            Long subtotal = carrinho.calcularSubtotal();
 
-            if (validacao != null && validacao.valido()) {
-                carrinho.setDescontoCentavos(validacao.descontoCentavos());
-            } else {
+            ValidacaoCupomDTO validacao = promocoesClient.validarCupom(
+                    carrinho.getCodigoCupom(), subtotal);
+
+            if (validacao == null || !validacao.valido()) {
                 limparCupom(carrinho);
+                return;
             }
+
+            long desconto = validacao.descontoCentavos();
+
+            if (desconto <= 0 || desconto > subtotal) {
+                limparCupom(carrinho);
+                return;
+            }
+
+            carrinho.setDescontoCentavos(desconto);
+
         } catch (PromocoesIndisponivelException ex) {
-            log.warn("Promoções indisponível; mantendo cupom {} sem recalcular.",
-                    carrinho.getCodigoCupom());
+            log.warn(
+                    "Promoções indisponível. Cupom removido para evitar desconto desatualizado: {}",
+                    carrinho.getCodigoCupom()
+            );
+
+            limparCupom(carrinho);
         }
     }
 

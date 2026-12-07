@@ -88,7 +88,9 @@ public class CarrinhoController {
         );
         return ResponseEntity.ok(carrinho);
     }
-        @PutMapping("/cupom")
+
+    //PROMOÇÕES
+    @PutMapping("/cupom")
     public ResponseEntity<Carrinho> aplicarCupom(
             @Valid @RequestBody AplicarCupomDTO dto){
 
