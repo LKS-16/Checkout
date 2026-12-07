@@ -73,3 +73,26 @@ export default defineConfig([
 ])
 
 ```
+
+## Rodando localmente
+
+```bash
+npm install
+cp .env.example .env.local   # ajuste as URLs se necessário
+npm run dev
+```
+
+O `npm run dev` usa um proxy do Vite (`/api/carrinho` → serviço de Carrinho,
+`/api/pedidos` → serviço de Pedidos), então não é preciso configurar CORS nos backends em desenvolvimento.
+
+## Telas
+
+| Rota | Descrição |
+|---|---|
+| `/` | Cardápio; o botão `+` adiciona o produto ao carrinho do backend |
+| `/carrinho` | Itens, alteração de quantidade, remover item, esvaziar e subtotal |
+| `/checkout` | Forma de pagamento (Pix ou cartão) e finalização do pedido |
+| `/pedido/:id` | Status do pedido (pago, pendente, recusado) |
+
+Todas as chamadas exigem o JWT do serviço de Identidade. Enquanto não houver tela de login integrada,
+as telas pedem para colar o token (guardado em `localStorage`, chave `checkout-token`).
