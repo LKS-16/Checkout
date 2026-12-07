@@ -1,11 +1,8 @@
 package com.delivery.carrinhodelivery.service.implementation;
 
 import com.delivery.carrinhodelivery.client.PromocoesClient;
-import com.delivery.carrinhodelivery.dto.ValidacaoCupomDTO;
+import com.delivery.carrinhodelivery.dto.*;
 import com.delivery.carrinhodelivery.client.CatalogoClient;
-import com.delivery.carrinhodelivery.dto.AdicionarItemDTO;
-import com.delivery.carrinhodelivery.dto.AtualizarQuantidadeDTO;
-import com.delivery.carrinhodelivery.dto.ProdutoCatalogoDTO;
 import com.delivery.carrinhodelivery.entity.Carrinho;
 import com.delivery.carrinhodelivery.entity.ItemCarrinho;
 import com.delivery.carrinhodelivery.exception.*;
@@ -17,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -110,9 +108,25 @@ public class CarrinhoServiceImpl implements CarrinhoService {
 
         Carrinho carrinho = buscarCarrinho(idUsuario);
 
-        ProdutoCatalogoDTO produto =
-                catalogoClient.buscarProduto(dto.idProduto());
+        List<ProdutoCatalogoDTO> produtos = catalogoClient.validarProdutos(
+                new ValidarProdutoCatalogoRequest(
+                        carrinho.getIdRestaurante(),
+                        List.of(
+                                new ItemValidacaoCatalogoDTO(
+                                        dto.idProduto(),
+                                        dto.quantidade()
+                                )
+                        )
+                )
+        );
 
+        if (produtos.isEmpty()) {
+            throw new ProdutoNaoEncontradoException(
+                    "Produto não encontrado no Catálogo!"
+            );
+        }
+
+        ProdutoCatalogoDTO produto = produtos.get(0);
         if (produto == null) {
             throw new ProdutoNaoEncontradoException(
                     "Produto não encontrado no Catálogo!"

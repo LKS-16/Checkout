@@ -169,7 +169,7 @@ public class PedidoServiceImpl implements PedidoService {
             );
         }
 
-        catch (HttpServerErrorException.ServiceUnavailable ex) {
+        catch (HttpServerErrorException ex) {
             return new CheckoutResponseDTO(
                     pedido.getId(),
                     pedido.getStatus(),

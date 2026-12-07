@@ -2,37 +2,48 @@
 package com.delivery.carrinhodelivery.client;
 
 import com.delivery.carrinhodelivery.dto.ProdutoCatalogoDTO;
+import com.delivery.carrinhodelivery.dto.ValidarProdutoCatalogoRequest;
 import com.delivery.carrinhodelivery.exception.CatalogoIndisponivelException;
-import com.delivery.carrinhodelivery.exception.ProdutoNaoEncontradoException;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import java.util.List;
 
 @Component
 public class CatalogoClientImpl implements CatalogoClient {
 
     private final RestClient restClient;
 
-    public CatalogoClientImpl() {
+    public CatalogoClientImpl(
+            @Value("${catalogo.url}") String catalogoUrl
+    ) {
         this.restClient = RestClient.builder()
-                .baseUrl("http://localhost:8005")
+                .baseUrl(catalogoUrl)
                 .build();
     }
 
     @Override
-    public ProdutoCatalogoDTO buscarProduto(Long idProduto) {
+    public List<ProdutoCatalogoDTO> validarProdutos(
+            ValidarProdutoCatalogoRequest request
+    ) {
         try {
-            return restClient.get()
-                    .uri("/api/produtos/{id}", idProduto)
+            List<ProdutoCatalogoDTO> resposta = restClient.post()
+                    .uri("/api/produtos/validacao")
+                    .body(request)
                     .retrieve()
-                    .body(ProdutoCatalogoDTO.class);
+                    .body(new ParameterizedTypeReference<List<ProdutoCatalogoDTO>>() {});
 
-        } catch (HttpClientErrorException.NotFound ex) {
-            throw new ProdutoNaoEncontradoException(
-                    "Produto não encontrado no Catálogo!"
-            );
+            if (resposta == null) {
+                throw new CatalogoIndisponivelException(
+                        "O Catálogo retornou uma resposta vazia!"
+                );
+            }
+
+            return resposta;
 
         } catch (RestClientException ex) {
             throw new CatalogoIndisponivelException(

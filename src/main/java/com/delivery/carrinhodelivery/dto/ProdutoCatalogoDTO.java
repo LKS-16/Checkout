@@ -6,15 +6,17 @@ import java.util.UUID;
 
 public record ProdutoCatalogoDTO(
 
-        @JsonProperty("id")
+        @JsonProperty("itemId")
         Long idProduto,
 
-        String nome,
+        Boolean existe,
+
+        Boolean disponivel,
 
         @JsonProperty("preco")
         Long precoCentavos,
 
-        Boolean disponivel,
+        Long restauranteId,
 
-        Long restauranteId
+        String nome
 ) {}
