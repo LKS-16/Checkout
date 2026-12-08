@@ -16,5 +16,6 @@ public interface CarrinhoService {
     Carrinho esvaziarCarrinho(UUID idUsuario);
     Carrinho aplicarCupom(UUID idUsuario, String codigo);
     Carrinho removerCupom(UUID idUsuario);
+    void excluirCarrinho(UUID idUsuario);
 
 }

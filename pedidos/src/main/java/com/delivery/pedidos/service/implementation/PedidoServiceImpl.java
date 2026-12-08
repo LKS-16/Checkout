@@ -10,11 +10,14 @@ import com.delivery.pedidos.repository.PedidoRepository;
 import com.delivery.pedidos.service.PedidoService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
@@ -24,6 +27,8 @@ import java.util.UUID;
 
 @Service
 public class PedidoServiceImpl implements PedidoService {
+
+    private static final Logger log = LoggerFactory.getLogger(PedidoServiceImpl.class);
 
     private static final String PENDENTE = "pendente_pagamento";
     private static final String PAGO = "pago";
@@ -109,7 +114,13 @@ public class PedidoServiceImpl implements PedidoService {
 
         pedido = pedidoRepository.save(pedido);
 
-        return pagar(pedido, dto, token);
+        CheckoutResponseDTO resposta = pagar(pedido, dto, token);
+
+        if (PAGO.equals(resposta.status())) {
+            limparCarrinho(token);
+        }
+
+        return resposta;
     }
 
     @Override
@@ -151,6 +162,19 @@ public class PedidoServiceImpl implements PedidoService {
 
         if ("cartao_credito".equals(dto.metodo()) && dto.cartao() == null) {
             throw new RequisicaoInvalidaException("Os dados do cartão são obrigatórios!");
+        }
+    }
+
+    /**
+     * O pedido pago já guardou os itens: o carrinho é apagado para o cliente poder
+     * comprar em outro restaurante. Se o Carrinho falhar, o pedido continua pago e o
+     * cliente ainda pode apagar com DELETE /carrinhos.
+     */
+    private void limparCarrinho(String token) {
+        try {
+            carrinhoClient.excluirCarrinho(token);
+        } catch (RestClientException ex) {
+            log.warn("Pedido pago, mas não foi possível apagar o carrinho: {}", ex.getMessage());
         }
     }
 
