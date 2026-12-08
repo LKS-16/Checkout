@@ -278,6 +278,23 @@ public class CarrinhoServiceImpl implements CarrinhoService {
         return carrinhoRepository.save(carrinho);
     }
 
+    /**
+     * Apaga o carrinho do usuário, para ele poder começar outro em qualquer restaurante.
+     * Idempotente: sem carrinho, não faz nada. O Pedidos chama depois do pagamento aprovado.
+     */
+    @Override
+    public void excluirCarrinho(UUID idUsuario) {
+
+        if (idUsuario == null) {
+            throw new IllegalArgumentException(
+                    "O ID do usuário é obrigatório!"
+            );
+        }
+
+        carrinhoRepository.findByIdUsuario(idUsuario)
+                .ifPresent(carrinhoRepository::delete);
+    }
+
     //PROMOÇÕES
     @Override
     public Carrinho aplicarCupom(UUID idUsuario, String codigo) {

@@ -43,6 +43,14 @@ public class CarrinhoController {
 
     }
 
+    /** Apaga o carrinho (itens e cupom). Responde 204 mesmo se não houver carrinho. */
+    @DeleteMapping
+    public ResponseEntity<Void> excluirCarrinho(){
+
+        carrinhoService.excluirCarrinho(UsuarioAutenticado.obterIdUsuario());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/itens")
     public ResponseEntity<Carrinho> adicionarItem(
             @Valid @RequestBody AdicionarItemDTO dto){

@@ -27,4 +27,13 @@ public class CarrinhoClient {
                 .retrieve()
                 .body(CarrinhoResponseDTO.class);
     }
+
+    public void excluirCarrinho(String token) {
+
+        restClient.delete()
+                .uri("/carrinhos")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
 }
