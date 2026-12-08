@@ -5,21 +5,29 @@ import com.delivery.pedidos.client.PagamentoClient;
 import com.delivery.pedidos.dto.*;
 import com.delivery.pedidos.entity.ItemPedido;
 import com.delivery.pedidos.entity.Pedido;
+import com.delivery.pedidos.exception.*;
 import com.delivery.pedidos.repository.PedidoRepository;
 import com.delivery.pedidos.service.PedidoService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.UUID;
 
 @Service
 public class PedidoServiceImpl implements PedidoService {
+
+    private static final String PENDENTE = "pendente_pagamento";
+    private static final String PAGO = "pago";
+    private static final String RECUSADO = "pagamento_recusado";
 
     private final PedidoRepository pedidoRepository;
 
@@ -42,10 +50,10 @@ public class PedidoServiceImpl implements PedidoService {
     public PedidoResponseDTO buscarPorId(UUID id, String clienteId) {
 
         Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado!"));
+                .orElseThrow(PedidoNaoEncontradoException::new);
 
         if (!pedido.getClienteId().equals(clienteId)) {
-            throw new org.springframework.security.access.AccessDeniedException(
+            throw new AccessDeniedException(
                     "Você não tem permissão para consultar este pedido."
             );
         }
@@ -65,24 +73,16 @@ public class PedidoServiceImpl implements PedidoService {
             String clienteId,
             String token) {
 
-        if (dto.metodo() == null ||
-                (!dto.metodo().equals("pix") &&
-                        !dto.metodo().equals("cartao_credito"))) {
-            throw new RuntimeException("Método de pagamento inválido!");
-        }
+        validarDadosDePagamento(dto);
 
-        if ("cartao_credito".equals(dto.metodo()) && dto.cartao() == null) {
-            throw new RuntimeException("Os dados do cartão são obrigatórios!");
-        }
-
-        CarrinhoResponseDTO carrinho = carrinhoClient.buscarCarrinho(token);
+        CarrinhoResponseDTO carrinho = buscarCarrinho(token);
 
         if (carrinho == null || carrinho.itens() == null || carrinho.itens().isEmpty()) {
-            throw new RuntimeException("O carrinho está vazio!");
+            throw new NegocioException("O carrinho está vazio!");
         }
 
         if (carrinho.total() == null || carrinho.total() <= 0) {
-            throw new RuntimeException("O valor total do carrinho é inválido!");
+            throw new NegocioException("O valor total do carrinho é inválido!");
         }
 
         Pedido pedido = new Pedido();
@@ -90,7 +90,7 @@ public class PedidoServiceImpl implements PedidoService {
         pedido.setClienteId(clienteId);
         pedido.setRestauranteId(String.valueOf(carrinho.idRestaurante()));
         pedido.setValorTotalCentavos(carrinho.total());
-        pedido.setStatus("pendente_pagamento");
+        pedido.setStatus(PENDENTE);
         pedido.setCriadoEm(LocalDateTime.now());
         pedido.setItens(new ArrayList<>());
 
@@ -109,93 +109,7 @@ public class PedidoServiceImpl implements PedidoService {
 
         pedido = pedidoRepository.save(pedido);
 
-        PagamentoRequestDTO.CartaoDTO cartao = null;
-
-        if (dto.cartao() != null) {
-            cartao = new PagamentoRequestDTO.CartaoDTO(
-                    dto.cartao().numero(),
-                    dto.cartao().titular(),
-                    dto.cartao().validade(),
-                    dto.cartao().cvv()
-            );
-        }
-
-        PagamentoRequestDTO pagamentoRequest = new PagamentoRequestDTO(
-                pedido.getId().toString(),
-                dto.metodo(),
-                cartao
-        );
-
-        String idempotencyKey = "checkout-" + pedido.getId() + "-tentativa-1";
-
-        PagamentoResponseDTO pagamentoResponse;
-
-        try {
-            pagamentoResponse = pagamentoClient.realizarPagamento(
-                    pagamentoRequest,
-                    token,
-                    idempotencyKey
-            );
-
-        } catch (HttpClientErrorException.Conflict ex) {
-
-            try {
-                JsonNode erro = objectMapper.readTree(ex.getResponseBodyAsString());
-
-                String codigo = erro.path("codigo").asText();
-
-                if ("PAGAMENTO_RECUSADO".equals(codigo)) {
-                    pedido.setStatus("pagamento_recusado");
-                    pedidoRepository.save(pedido);
-
-                    throw new RuntimeException(
-                            "Pagamento recusado pela instituição financeira."
-                    );
-                }
-
-            } catch (JsonProcessingException jsonEx) {
-                throw new RuntimeException(
-                        "Não foi possível interpretar a resposta da API de Pagamentos."
-                );
-            }
-
-            throw ex;
-
-        } catch (HttpClientErrorException.UnprocessableEntity ex) {
-
-            throw new RuntimeException(
-                    "A API de Pagamentos não conseguiu processar o pedido: "
-                            + ex.getResponseBodyAsString()
-            );
-        }
-
-        catch (HttpServerErrorException ex) {
-            return new CheckoutResponseDTO(
-                    pedido.getId(),
-                    pedido.getStatus(),
-                    pedido.getValorTotalCentavos()
-            );
-        }
-
-        if (pagamentoResponse == null) {
-            throw new RuntimeException("A API de Pagamentos não retornou uma resposta.");
-        }
-
-        if ("aprovado".equalsIgnoreCase(pagamentoResponse.status())) {
-            pedido.setStatus("pago");
-        } else {
-            throw new RuntimeException(
-                    "Status de pagamento inesperado: " + pagamentoResponse.status()
-            );
-        }
-
-        pedidoRepository.save(pedido);
-
-        return new CheckoutResponseDTO(
-                pedido.getId(),
-                pedido.getStatus(),
-                pedido.getValorTotalCentavos()
-        );
+        return pagar(pedido, dto, token);
     }
 
     @Override
@@ -206,29 +120,67 @@ public class PedidoServiceImpl implements PedidoService {
             String token) {
 
         Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado!"));
+                .orElseThrow(PedidoNaoEncontradoException::new);
 
         if (!pedido.getClienteId().equals(clienteId)) {
-            throw new org.springframework.security.access.AccessDeniedException(
+            throw new AccessDeniedException(
                     "Você não tem permissão para pagar este pedido."
             );
         }
 
-        if (!"pendente_pagamento".equals(pedido.getStatus())) {
-            throw new RuntimeException(
+        if (!PENDENTE.equals(pedido.getStatus())) {
+            throw new NegocioException(
                     "Somente pedidos com pagamento pendente podem ser pagos novamente."
             );
         }
 
-        if (dto.metodo() == null ||
+        validarDadosDePagamento(dto);
+
+        return pagar(pedido, dto, token);
+    }
+
+    private void validarDadosDePagamento(CheckoutRequestDTO dto) {
+
+        if (dto == null || dto.metodo() == null ||
                 (!dto.metodo().equals("pix") &&
                         !dto.metodo().equals("cartao_credito"))) {
-            throw new RuntimeException("Método de pagamento inválido!");
+            throw new RequisicaoInvalidaException(
+                    "Método de pagamento inválido! Use pix ou cartao_credito."
+            );
         }
 
         if ("cartao_credito".equals(dto.metodo()) && dto.cartao() == null) {
-            throw new RuntimeException("Os dados do cartão são obrigatórios!");
+            throw new RequisicaoInvalidaException("Os dados do cartão são obrigatórios!");
         }
+    }
+
+    private CarrinhoResponseDTO buscarCarrinho(String token) {
+        try {
+            return carrinhoClient.buscarCarrinho(token);
+
+        } catch (HttpClientErrorException.NotFound ex) {
+            throw new NegocioException("O carrinho está vazio!");
+
+        } catch (HttpClientErrorException ex) {
+            throw new NegocioException(
+                    "O Carrinho recusou a consulta: " + mensagemDoErro(ex)
+            );
+
+        } catch (HttpServerErrorException | ResourceAccessException ex) {
+            throw new ServicoIndisponivelException(
+                    "O serviço de Carrinho está indisponível. Tente de novo em instantes.", ex
+            );
+        }
+    }
+
+    /**
+     * Cobra o pedido no Financeiro (Eq. 5) e atualiza o status.
+     *
+     * Falha temporária (5xx, timeout): o pedido continua pendente_pagamento e a resposta
+     * mostra isso; o cliente tenta de novo em POST /pedidos/{id}/pagamento.
+     * Erro definitivo (4xx): vira um erro com a mensagem do Financeiro, nunca é engolido.
+     */
+    private CheckoutResponseDTO pagar(Pedido pedido, CheckoutRequestDTO dto, String token) {
 
         PagamentoRequestDTO.CartaoDTO cartao = null;
 
@@ -247,65 +199,102 @@ public class PedidoServiceImpl implements PedidoService {
                 cartao
         );
 
-        String idempotencyKey =
-                "checkout-" + pedido.getId() + "-tentativa-1";
-
         PagamentoResponseDTO pagamentoResponse;
 
         try {
             pagamentoResponse = pagamentoClient.realizarPagamento(
                     pagamentoRequest,
                     token,
-                    idempotencyKey
+                    chaveDeIdempotencia(pedido, dto)
             );
 
         } catch (HttpClientErrorException.Conflict ex) {
 
-            try {
-                JsonNode erro = objectMapper.readTree(ex.getResponseBodyAsString());
+            String codigo = campoDoErro(ex, "codigo");
 
-                if ("PAGAMENTO_RECUSADO".equals(erro.path("codigo").asText())) {
-                    pedido.setStatus("pagamento_recusado");
-                    pedidoRepository.save(pedido);
-
-                    throw new RuntimeException(
-                            "Pagamento recusado pela instituição financeira."
-                    );
-                }
-
-            } catch (JsonProcessingException jsonEx) {
-                throw new RuntimeException(
-                        "Não foi possível interpretar a resposta da API de Pagamentos."
+            if ("PAGAMENTO_RECUSADO".equals(codigo)) {
+                pedido.setStatus(RECUSADO);
+                pedidoRepository.save(pedido);
+                throw new PagamentoRecusadoException(
+                        "Pagamento recusado pela instituição financeira."
                 );
             }
 
-            throw ex;
+            if ("PEDIDO_JA_PAGO".equals(codigo)) {
+                // Um pagamento anterior foi aprovado (ex.: a resposta se perdeu no caminho).
+                pedido.setStatus(PAGO);
+                pedidoRepository.save(pedido);
+                return resposta(pedido);
+            }
 
-        } catch (HttpClientErrorException.UnprocessableEntity ex) {
-            return new CheckoutResponseDTO(
-                    pedido.getId(),
-                    pedido.getStatus(),
-                    pedido.getValorTotalCentavos()
+            throw new NegocioException(mensagemDoErro(ex));
+
+        } catch (HttpClientErrorException ex) {
+            throw new NegocioException(
+                    "A API de Pagamentos não conseguiu processar o pedido: " + mensagemDoErro(ex)
             );
 
-        } catch (HttpServerErrorException.ServiceUnavailable ex) {
-            throw new RuntimeException(
-                    "A API de Pagamentos está temporariamente indisponível."
-            );
+        } catch (HttpServerErrorException | ResourceAccessException ex) {
+            return resposta(pedido);
         }
 
-        if (pagamentoResponse == null ||
-                !"aprovado".equalsIgnoreCase(pagamentoResponse.status())) {
-            throw new RuntimeException("Pagamento não foi aprovado.");
+        if (pagamentoResponse == null) {
+            return resposta(pedido);
         }
 
-        pedido.setStatus("pago");
-        pedidoRepository.save(pedido);
+        if ("aprovado".equalsIgnoreCase(pagamentoResponse.status())) {
+            pedido.setStatus(PAGO);
+            pedidoRepository.save(pedido);
+            return resposta(pedido);
+        }
 
+        throw new NegocioException(
+                "Status de pagamento inesperado: " + pagamentoResponse.status()
+        );
+    }
+
+    /**
+     * A mesma tentativa (mesmo pedido, método e cartão) repete a chave, então um reenvio
+     * depois de timeout não cobra duas vezes. Uma tentativa diferente (trocou de Pix para
+     * cartão, ou de cartão) gera outra chave: com a chave antiga o Financeiro responderia
+     * 422 IDEMPOTENCY_KEY_REUTILIZADA. Só entram os 4 últimos dígitos e a validade.
+     */
+    private static String chaveDeIdempotencia(Pedido pedido, CheckoutRequestDTO dto) {
+
+        String cartao = "";
+
+        if (dto.cartao() != null) {
+            String numero = dto.cartao().numero() == null ? "" : dto.cartao().numero();
+            String finalDoCartao = numero.length() > 4 ? numero.substring(numero.length() - 4) : numero;
+            cartao = finalDoCartao + "|" + dto.cartao().validade();
+        }
+
+        UUID tentativa = UUID.nameUUIDFromBytes(
+                (dto.metodo() + "|" + cartao).getBytes(StandardCharsets.UTF_8)
+        );
+
+        return "pedido-" + pedido.getId() + "-" + tentativa;
+    }
+
+    private CheckoutResponseDTO resposta(Pedido pedido) {
         return new CheckoutResponseDTO(
                 pedido.getId(),
                 pedido.getStatus(),
                 pedido.getValorTotalCentavos()
         );
+    }
+
+    private String mensagemDoErro(RestClientResponseException ex) {
+        String mensagem = campoDoErro(ex, "mensagem");
+        return mensagem.isBlank() ? "HTTP " + ex.getStatusCode().value() : mensagem;
+    }
+
+    private String campoDoErro(RestClientResponseException ex, String campo) {
+        try {
+            JsonNode erro = objectMapper.readTree(ex.getResponseBodyAsString());
+            return erro == null ? "" : erro.path(campo).asText("");
+        } catch (Exception jsonEx) {
+            return "";
+        }
     }
 }
