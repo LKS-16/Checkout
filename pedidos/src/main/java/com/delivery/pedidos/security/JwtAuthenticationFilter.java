@@ -7,7 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -43,7 +42,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (token.isBlank()) {
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            RespostaDeErro.escrever(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Token de acesso vazio.");
             return;
         }
 
@@ -61,17 +61,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         } catch (TokenInvalidoException ex) {
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            // sendError encaminhava para /error, que a segurança barrava: o cliente via 403.
+            RespostaDeErro.escrever(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Token inválido, expirado ou sessão revogada.");
             return;
 
         } catch (AutenticacaoIndisponivelException ex) {
             SecurityContextHolder.clearContext();
-
-            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write(
-                    "{\"erro\":true,\"mensagem\":\"Serviço de autenticação indisponível.\"}"
-            );
+            RespostaDeErro.escrever(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "Serviço de autenticação indisponível.");
             return;
         }
 
